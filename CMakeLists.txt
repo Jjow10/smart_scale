@@ -45,20 +45,39 @@ target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user defined library search paths
 )
 
+file(GLOB_RECURSE LVGL_SOURCES    
+    Middlewares/lvgl/src/*.c
+)
+
 # Add sources to executable
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user sources here
     Core/Src/hx711.c
+    Core/Src/gc9a01.c
+    Core/Src/lvgl_port.c
+    Core/Src/core.c
+    Core/Src/scale.c
+    Core/Src/ui.c
+    ${LVGL_SOURCES}
 )
 
 # Add include paths
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user defined include paths
+    Core/Inc
+    Middlewares/lvgl
+    Middlewares 
 )
 
 # Add project symbols (macros)
 target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user defined symbols
+)
+
+# Add compile options
+target_compile_options(${CMAKE_PROJECT_NAME} PRIVATE
+    $<$<CONFIG:Debug>:-Og -g3>
+    $<$<CONFIG:Release>:-O3>
 )
 
 # Add linked libraries
