@@ -31,6 +31,8 @@
 #include "scale.h"
 #include "ui.h"
 #include "lvgl_port.h"
+#include "tsc.h"
+#include "tsc_touch.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -49,9 +51,6 @@
 /* USER CODE END PM */
 
 /* Private variables ---------------------------------------------------------*/
-/* USER CODE BEGIN Variables */
-
-/* USER CODE END Variables */
 /* Definitions for defaultTask */
 osThreadId_t defaultTaskHandle;
 const osThreadAttr_t defaultTask_attributes = {
@@ -64,7 +63,14 @@ osThreadId_t lvglTaskHandle;
 const osThreadAttr_t lvglTask_attributes = {
   .name = "lvglTask",
   .stack_size = 1024 * 4,
-  .priority = (osPriority_t) osPriorityHigh,
+  .priority = (osPriority_t) osPriorityNormal,
+};
+/* Definitions for touchTask */
+osThreadId_t touchTaskHandle;
+const osThreadAttr_t touchTask_attributes = {
+  .name = "touchTask",
+  .stack_size = 256 * 4,
+  .priority = (osPriority_t) osPriorityBelowNormal,
 };
 /* Definitions for lvgl_mutex */
 osMutexId_t lvgl_mutexHandle;
@@ -73,12 +79,9 @@ const osMutexAttr_t lvgl_mutex_attributes = {
 };
 
 /* Private function prototypes -----------------------------------------------*/
-/* USER CODE BEGIN FunctionPrototypes */
-
-/* USER CODE END FunctionPrototypes */
-
 void StartDefaultTask(void *argument);
 void startLvglTask(void *argument);
+void StartTouchTask(void *argument);
 
 void MX_FREERTOS_Init(void); /* (MISRA C 2004 rule 8.1) */
 
@@ -118,9 +121,8 @@ void MX_FREERTOS_Init(void) {
   /* creation of lvglTask */
   lvglTaskHandle = osThreadNew(startLvglTask, NULL, &lvglTask_attributes);
 
-  /* USER CODE BEGIN RTOS_THREADS */
-  /* add threads, ... */
-  /* USER CODE END RTOS_THREADS */
+  /* creation of touchTask */
+  touchTaskHandle = osThreadNew(StartTouchTask, NULL, &touchTask_attributes);
 
   /* USER CODE BEGIN RTOS_EVENTS */
   /* add events, ... */
@@ -157,20 +159,39 @@ void StartDefaultTask(void *argument)
 void startLvglTask(void *argument)
 {
   /* USER CODE BEGIN startLvglTask */
-  lv_init();
   LVGL_Port_Init();
   SmartScale_BootAnim();
   /* Infinite loop */
   for(;;)
   {
     lv_timer_handler();
-    osDelay(5);
+    osDelay(1);
   }
   /* USER CODE END startLvglTask */
+}
+
+/* USER CODE BEGIN Header_StartTouchTask */
+/**
+* @brief Function implementing the touchTask thread.
+* @param argument: Not used
+* @retval None
+*/
+volatile uint8_t touch_init_ok = 0;
+/* USER CODE END Header_StartTouchTask */
+void StartTouchTask(void *argument)
+{
+  /* USER CODE BEGIN StartTouchTask */
+  touch_init_ok = (tsc_touch_init(&htsc) == HAL_OK); 
+  /* Infinite loop */
+  for(;;)
+  {
+    tsc_touch_update();
+    osDelay(20);
+  }
+  /* USER CODE END StartTouchTask */
 }
 
 /* Private application code --------------------------------------------------*/
 /* USER CODE BEGIN Application */
 
 /* USER CODE END Application */
-

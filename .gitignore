@@ -10,3 +10,11 @@ Release/
 *.map
 *.list
 *.bak
+mx.scratch
+# CMSIS parts the build does not use
+Drivers/CMSIS/DSP/
+Drivers/CMSIS/NN/
+Drivers/CMSIS/RTOS/
+Drivers/CMSIS/RTOS2/
+Drivers/CMSIS/Core/
+Drivers/CMSIS/docs/

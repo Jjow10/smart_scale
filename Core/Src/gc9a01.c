@@ -1,8 +1,11 @@
 #include "gc9a01.h"
-#include "stm32f4xx_hal_spi.h"
+#include "stm32l4xx_hal_spi.h"
 
 static SPI_HandleTypeDef *_hspi;
 static volatile uint8_t spi_tx_done = 1;
+
+/* Debug: number of LVGL flushes sent to the display */
+volatile uint32_t gc9a01_dbg_flushes = 0;
 
 SPI_HandleTypeDef* GC9A01_GetSPI(void) { 
     return _hspi;
@@ -42,9 +45,10 @@ static void GC9A01_SendCmd(uint8_t cmd)
  
 void HAL_SPI_TxCpltCallback(SPI_HandleTypeDef *hspi)
 {
+    /* CS is released by the caller once the whole transfer is done,
+     * so multi-chunk transfers (FillRect) stay inside one CS frame. */
     if (hspi == _hspi) {
         spi_tx_done = 1;
-        CS_HIGH();
     }
 }
 
@@ -52,12 +56,20 @@ void GC9A01_Flush(uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1,
                   uint8_t *data, uint32_t len)
 {
     while (!spi_tx_done);   // wait for any previous transfer to finish
+    gc9a01_dbg_flushes++;
     GC9A01_SetWindow(x0, y0, x1, y1);
     DC_HIGH();
     CS_LOW();
-    spi_tx_done = 0;
-    HAL_SPI_Transmit_DMA(_hspi, data, len);
-    while (!spi_tx_done);   // wait for this transfer
+    /* HAL_SPI_Transmit_DMA takes a 16-bit length: send in chunks */
+    while (len > 0) {
+        uint16_t chunk = (len > 0xFFFE) ? 0xFFFE : (uint16_t)len;
+        spi_tx_done = 0;
+        HAL_SPI_Transmit_DMA(_hspi, data, chunk);
+        while (!spi_tx_done);   // wait for this chunk
+        data += chunk;
+        len  -= chunk;
+    }
+    CS_HIGH();
 }
 
 /*
@@ -101,10 +113,42 @@ static void GC9A01_HardReset(void)
     HAL_Delay(120);
 }
 
+/*
+ * Configure CS, DC and RESET as push-pull outputs.
+ * Done here so the driver does not depend on CubeMX's GPIO config:
+ * on the L4, unconfigured pins reset to analog mode and ignore writes.
+ */
+static void GC9A01_GPIO_Init(void)
+{
+    GPIO_InitTypeDef gpio = {0};
+
+    __HAL_RCC_GPIOA_CLK_ENABLE();
+    __HAL_RCC_GPIOC_CLK_ENABLE();
+
+    CS_HIGH();
+    DC_HIGH();
+    RESET_HIGH();
+
+    gpio.Mode  = GPIO_MODE_OUTPUT_PP;
+    gpio.Pull  = GPIO_NOPULL;
+    gpio.Speed = GPIO_SPEED_FREQ_HIGH;
+
+    gpio.Pin = GC9A01_CS_PIN;
+    HAL_GPIO_Init(GC9A01_CS_PORT, &gpio);
+
+    gpio.Pin = GC9A01_DC_PIN;
+    HAL_GPIO_Init(GC9A01_DC_PORT, &gpio);
+
+    gpio.Pin = GC9A01_RESET_PIN;
+    HAL_GPIO_Init(GC9A01_RESET_PORT, &gpio);
+}
+
 void GC9A01_Init(SPI_HandleTypeDef *hspi)
 {
     _hspi = hspi;
- 
+
+    GC9A01_GPIO_Init();
+
     /* 1. Hardware reset */
     GC9A01_HardReset();
  
