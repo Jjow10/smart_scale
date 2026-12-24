@@ -2,7 +2,7 @@
 #define INC_GC9A01_H_
 
 #include "main.h"
-#include "stm32f4xx_hal_spi.h"
+#include "stm32l4xx_hal.h"
 #include <stdio.h>
 #include <stdint.h>
 
@@ -13,14 +13,14 @@
 #define GC9A01_MOSI_PORT GPIOA
 #define GC9A01_MOSI_PIN GPIO_PIN_7
 
-#define GC9A01_CS_PORT GPIOA
-#define GC9A01_CS_PIN GPIO_PIN_6
+#define GC9A01_CS_PORT GPIOA      // LQFP64 pin 20
+#define GC9A01_CS_PIN GPIO_PIN_4
 
-#define GC9A01_DC_PORT GPIOA
-#define GC9A01_DC_PIN GPIO_PIN_9
+#define GC9A01_DC_PORT GPIOA      // LQFP64 pin 41
+#define GC9A01_DC_PIN GPIO_PIN_8
 
-#define GC9A01_RESET_PORT GPIOC
-#define GC9A01_RESET_PIN GPIO_PIN_7
+#define GC9A01_RESET_PORT GPIOA   // LQFP64 pin 22
+#define GC9A01_RESET_PIN GPIO_PIN_6
 
 // Resolution of the display
 #define GC9A01_WIDTH 240

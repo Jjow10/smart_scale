@@ -13,16 +13,12 @@
 #include <stdint.h>
 #include <stdbool.h>
 
-#define HX711_DOUT_PORT GPIOA
+#define HX711_DOUT_PORT GPIOA     // LQFP64 pin 14
 #define HX711_DOUT_PIN GPIO_PIN_0
 
-#define HX711_SCK_PORT GPIOA
+#define HX711_SCK_PORT GPIOA      // LQFP64 pin 15
 #define HX711_SCK_PIN GPIO_PIN_1
 
-#define FLASH_SCALE_ADDR 0x08060000UL
-#define FLASH_SECTOR_NUMBER FLASH_SECTOR_7
-
-#define FLASH_MAGIC 0xBEEF1234UL
 
 int32_t hx711_Read(void);
 

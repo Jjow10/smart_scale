@@ -15,7 +15,6 @@ void SmartScale_BootAnim(void)
     lv_obj_set_style_bg_opa(scr, LV_OPA_COVER, 0);
     lv_obj_clear_flag(scr, LV_OBJ_FLAG_SCROLLABLE);
 
-    /* Weight readout, centered */
     weight_label = lv_label_create(scr);
     lv_label_set_text_fmt(weight_label, "%.1f g", stateGetWeight());
     lv_obj_set_style_text_color(weight_label, lv_color_white(), 0);
